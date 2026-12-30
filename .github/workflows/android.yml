@@ -20,9 +20,13 @@ jobs:
         java-version: '11'
         distribution: 'temurin'
         cache: gradle
+    - name: Download official SRB2 2.2.15 data
+      run: |
+        curl -fL -o full.zip https://github.com/STJr/SRB2/releases/download/SRB2_release_2.2.15/SRB2-v2215-Full.zip
+        unzip -o -j full.zip srb2.pk3 zones.pk3 characters.pk3 music.pk3 -d android/app/src/main/assets
     - name: Build with Gradle
-      run: cd android && ./gradlew assemblegameNoAssets
+      run: cd android && ./gradlew assemblegameFullRelease
     - uses: actions/upload-artifact@v7
       with:
-        name: srb2
-        path: android/app/build/outputs/apk/gameNoAssets/
+        name: srb2-full
+        path: android/app/build/outputs/apk/gameFull/release/
