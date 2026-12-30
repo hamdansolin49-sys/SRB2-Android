@@ -856,6 +856,16 @@ void F_IntroDrawer(void)
 		V_DrawRightAlignedString(BASEVIDWIDTH-4, BASEVIDHEIGHT-12, V_ALLOWLOWERCASE|(trans<<V_ALPHASHIFT), skiptext);
 	}
 
+	// Cover anything that scrolled past the 320-wide picture on wider screens.
+	{
+		INT32 margin = (vid.width - (BASEVIDWIDTH * vid.dupx)) / 2;
+		if (margin > 0)
+		{
+			V_DrawFill(0, 0, margin, vid.height, 31|V_NOSCALESTART);
+			V_DrawFill(vid.width - margin, 0, margin, vid.height, 31|V_NOSCALESTART);
+		}
+	}
+
 	V_DrawString(cx, cy, V_ALLOWLOWERCASE, cutscene_disptext);
 }
 
