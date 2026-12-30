@@ -1425,7 +1425,7 @@ void V_DrawFill(INT32 x, INT32 y, INT32 w, INT32 h, INT32 c)
 	{
 		INT32 dupx = vid.dupx, dupy = vid.dupy;
 
-		if (x == 0 && y == 0 && w == BASEVIDWIDTH && h == BASEVIDHEIGHT)
+		if (x == 0 && y == 0 && w == BASEVIDWIDTH && h == BASEVIDHEIGHT && !(c & V_ALPHAMASK))
 		{ // Clear the entire screen, from dest to deststop. Yes, this really works.
 			memset(screens[0], (c&255), vid.width * vid.height * vid.bpp);
 			return;
@@ -1487,10 +1487,34 @@ void V_DrawFill(INT32 x, INT32 y, INT32 w, INT32 h, INT32 c)
 	dest = screens[0] + y*vid.width + x;
 	deststop = screens[0] + vid.rowbytes * vid.height;
 
-	c &= 255;
+	{
+		INT32 alpha = (c & V_ALPHAMASK) >> V_ALPHASHIFT;
+		const UINT8 *table = NULL;
+		INT32 i;
 
-	for (;(--h >= 0) && dest < deststop; dest += vid.width)
-		memset(dest, c, w * vid.bpp);
+		if (alpha == 10) // V_HUDTRANSHALF
+			alpha = hudminusalpha[st_translucency];
+		else if (alpha == 11) // V_HUDTRANS
+			alpha = 10 - st_translucency;
+		else if (alpha == 12) // V_HUDTRANSDOUBLE
+			alpha = hudplusalpha[st_translucency];
+
+		if (alpha >= 10)
+			return; // fully invisible
+		if (alpha > 0)
+			table = R_GetTranslucencyTable(alpha);
+
+		c &= 255;
+
+		for (;(--h >= 0) && dest < deststop; dest += vid.width)
+		{
+			if (!table)
+				memset(dest, c, w * vid.bpp);
+			else
+				for (i = 0; i < w; i++)
+					dest[i] = table[(c << 8) + dest[i]];
+		}
+	}
 }
 
 #ifdef HWRENDER

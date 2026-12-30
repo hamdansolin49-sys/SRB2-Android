@@ -10222,7 +10222,7 @@ static inline boolean P_CanMobjThink(mobj_t *mobj)
 	if (!reducedthinking)
 		return true;
 
-	if (mobj->player)
+	if (mobj->player || (mobj->flags & MF_BOSS))
 		return true;
 
 	if (!P_MobjDistanceCheck(mobj))
