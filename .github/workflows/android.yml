@@ -26,7 +26,9 @@ jobs:
         unzip -o -j full.zip srb2.pk3 zones.pk3 characters.pk3 music.pk3 -d android/app/src/main/assets
     - name: Build with Gradle
       run: cd android && ./gradlew assemblegameFullRelease
+    - name: Rename APK
+      run: cp android/app/build/outputs/apk/gameFull/release/*.apk SRB2-2.2.15.apk
     - uses: actions/upload-artifact@v7
       with:
-        name: srb2-full
-        path: android/app/build/outputs/apk/gameFull/release/
+        path: SRB2-2.2.15.apk
+        archive: false
