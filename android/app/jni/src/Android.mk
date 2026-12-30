@@ -45,7 +45,7 @@ LOCAL_CFLAGS += -DUNIXCOMMON -DLINUX \
 				-DHAVE_WHANDLE -DHAVE_THREADS -DLOGCAT -DCOMPVERSION \
 				-DNONX86 -DNOASM -DNOMUMBLE
 
-LOCAL_CFLAGS += -fwrapv -fno-strict-aliasing
+LOCAL_CFLAGS += -fwrapv -fno-strict-aliasing -O1
 
 # Libraries
 LOCAL_SHARED_LIBRARIES := SDL2 \
