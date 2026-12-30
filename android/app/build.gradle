@@ -68,6 +68,10 @@ android {
 
         setProperty("archivesBaseName", srb2PackageName)
     }
+    // Store game data uncompressed so it can be read quickly from the APK.
+    aaptOptions {
+        noCompress 'pk3'
+    }
     buildTypes {
         release {
             signingConfig signingConfigs.debug
