@@ -1,17 +1,13 @@
-name: Android CI
+name: Rebuild 2.2.15
 
 on:
   push:
-    branches: [ android-port ]
-  pull_request:
-    branches: [ android-port ]
+    branches: [ rebuild-2215 ]
   workflow_dispatch:
 
 jobs:
   build:
-
     runs-on: ubuntu-latest
-
     steps:
     - uses: actions/checkout@v7
     - name: set up JDK 11
@@ -20,15 +16,55 @@ jobs:
         java-version: '11'
         distribution: 'temurin'
         cache: gradle
-    - name: Download official SRB2 2.2.15 data
+    - name: Get official SRB2 2.2.15 source
+      run: git clone --depth 1 --branch SRB2_release_2.2.15 https://github.com/STJr/SRB2.git upstream
+    - name: Point the Android project at the official source
       run: |
-        curl -fL -o full.zip https://github.com/STJr/SRB2/releases/download/SRB2_release_2.2.15/SRB2-v2215-Full.zip
-        unzip -o -j full.zip srb2.pk3 zones.pk3 characters.pk3 music.pk3 -d android/app/src/main/assets
-    - name: Build with Gradle
-      run: cd android && ./gradlew assemblegameFullRelease
-    - name: Rename APK
-      run: cp android/app/build/outputs/apk/gameFull/release/*.apk SRB2-2.2.15.apk
+        rm -rf android/app/jni/src
+        mkdir -p android/app/jni/src
+        cat > android/app/jni/src/android_boot.c <<'SRC'
+        #include <stdlib.h>
+        #include <unistd.h>
+        #include <sys/stat.h>
+        // Runs when the library is loaded, before SRB2 starts.
+        __attribute__((constructor)) static void android_boot(void)
+        {
+            mkdir("/sdcard/SRB2 Rebuild", 0775);
+            setenv("HOME", "/sdcard/SRB2 Rebuild", 1);
+            setenv("SRB2WADDIR", "/sdcard/Sonic Robo Blast 2", 1);
+            chdir("/sdcard/SRB2 Rebuild");
+        }
+        SRC
+        cat > android/app/jni/src/Android.mk <<'MK'
+        LOCAL_PATH := $(call my-dir)
+        include $(CLEAR_VARS)
+        LOCAL_MODULE := main
+        UP := ../../../../upstream/src
+        list = $(addprefix $(UP)/$(1),$(filter %.c,$(shell cat $(LOCAL_PATH)/$(UP)/$(1)Sourcefile)))
+        LOCAL_SRC_FILES := $(sort android_boot.c \
+          $(call list,) $(call list,blua/) $(call list,netcode/) $(call list,sdl/) \
+          $(UP)/sdl/mixer_sound.c $(UP)/sdl/i_threads.c $(UP)/comptime.c $(UP)/md5.c)
+        LOCAL_C_INCLUDES := $(LOCAL_PATH)/$(UP) $(LOCAL_PATH)/$(UP)/blua
+        LOCAL_CFLAGS += -DUNIXCOMMON -DLINUX -DHAVE_SDL -DHAVE_MIXER -DHAVE_ZLIB -DHAVE_PNG \
+          -DHAVE_CURL -DHAVE_THREADS -DLOGCAT -DNONX86 -DNOASM -DNOMUMBLE -fwrapv -fno-strict-aliasing
+        LOCAL_SHARED_LIBRARIES := SDL2 SDL2_mixer libmpg123 libpng
+        LOCAL_STATIC_LIBRARIES := libcurl
+        LOCAL_LDLIBS := -llog -lz
+        include $(BUILD_SHARED_LIBRARY)
+        MK
+        # Install as a separate app, so the working version stays on the phone.
+        sed -i 's/^\(\s*\)applicationId .*/&\n\1applicationIdSuffix ".rebuild"/' android/app/build.gradle
+        sed -i 's/arguments "BUILD_TYPE=release"/arguments "BUILD_TYPE=release", "-k"/' android/app/build.gradle
+    - name: Build
+      run: |
+        set -o pipefail
+        cd android && ./gradlew assemblegameNoAssetsRelease 2>&1 | tee ../build.log
+    - name: Show errors
+      if: failure()
+      run: |
+        grep -E "error:|undefined (reference|symbol)|\*\*\*|What went wrong" -A1 build.log | sort -u | head -40 > errors.txt || true
+        python3 -c "t=open('errors.txt').read()[:3500] or open('build.log').read()[-3500:]; print('::error::'+t.replace('%','%25').replace('\n','%0A'))"
     - uses: actions/upload-artifact@v7
       with:
-        path: SRB2-2.2.15.apk
+        path: android/app/build/outputs/apk/gameNoAssets/release/*.apk
         archive: false
