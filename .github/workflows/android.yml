@@ -35,6 +35,11 @@ jobs:
             chdir("/sdcard/SRB2 Rebuild");
         }
         SRC
+        # Android has no execinfo.h (crash backtraces), so provide empty stand-ins.
+        cat > android/app/jni/src/execinfo.h <<'HDR'
+        static inline int backtrace(void **buffer, int size) { (void)buffer; (void)size; return 0; }
+        static inline void backtrace_symbols_fd(void *const *buffer, int size, int fd) { (void)buffer; (void)size; (void)fd; }
+        HDR
         cat > android/app/jni/src/Android.mk <<'MK'
         LOCAL_PATH := $(call my-dir)
         include $(CLEAR_VARS)
@@ -44,7 +49,7 @@ jobs:
         LOCAL_SRC_FILES := $(sort android_boot.c \
           $(call list,) $(call list,blua/) $(call list,netcode/) $(call list,sdl/) \
           $(UP)/sdl/mixer_sound.c $(UP)/sdl/i_threads.c $(UP)/comptime.c $(UP)/md5.c)
-        LOCAL_C_INCLUDES := $(LOCAL_PATH)/$(UP) $(LOCAL_PATH)/$(UP)/blua
+        LOCAL_C_INCLUDES := $(LOCAL_PATH) $(LOCAL_PATH)/$(UP) $(LOCAL_PATH)/$(UP)/blua
         LOCAL_CFLAGS += -DUNIXCOMMON -DLINUX -DHAVE_SDL -DHAVE_MIXER -DHAVE_ZLIB -DHAVE_PNG \
           -DHAVE_CURL -DHAVE_THREADS -DLOGCAT -DNONX86 -DNOASM -DNOMUMBLE -fwrapv -fno-strict-aliasing
         LOCAL_SHARED_LIBRARIES := SDL2 SDL2_mixer libmpg123 libpng
