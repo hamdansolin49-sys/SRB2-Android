@@ -18503,9 +18503,27 @@ static void M_DoQuit(void)
 		while (ptime > I_GetTime())
 		{
 			V_DrawScaledPatch(0, 0, 0, W_CachePatchName("GAMEQUIT", PU_PATCH)); // Demo 3 Quit Screen Tails 06-16-2001
-			V_DrawCenteredString(2+(V_StringWidth(QuitScreenMessages[0], V_ALLOWLOWERCASE)/2), 4, V_ALLOWLOWERCASE, QuitScreenMessages[0]);
-			V_DrawCenteredString(160, 166, V_ALLOWLOWERCASE|V_REDMAP, QuitScreenMessages[1]);
-			V_DrawCenteredString(160, 176, V_ALLOWLOWERCASE, QuitScreenMessages[2]);
+			// Only the stock picture (from srb2.pk3, the first file) needs the text.
+			// Addons that replace it usually have the text drawn into the picture.
+			if (WADFILENUM(W_GetNumForName("GAMEQUIT")) == 0)
+			{
+				// Centre every line on its own, like the classic quit pictures.
+				INT32 part, y;
+				for (part = 0; part < 3; part++)
+				{
+					const char *line = QuitScreenMessages[part];
+					y = (part == 0) ? 4 : (part == 1) ? 166 : 177;
+					while (*line)
+					{
+						char buf[64];
+						size_t len = strcspn(line, "\n");
+						strlcpy(buf, line, min(len + 1, sizeof(buf)));
+						V_DrawCenteredString(part == 0 ? 95 : 150, y, V_ALLOWLOWERCASE|(part == 1 ? V_REDMAP : 0), buf);
+						line += len + (line[len] == '\n');
+						y += (part == 0) ? 12 : 11;
+					}
+				}
+			}
 			I_FinishUpdate(); // Update the screen with the image Tails 06-19-2001
 			I_Sleep(cv_sleep.value);
 			I_UpdateTime(cv_timescale.value);
