@@ -44,6 +44,21 @@ jobs:
         cat > android/app/jni/src/android_compat.c <<'SRC'
         #include <stddef.h>
         void bcopy(const void *src, void *dst, size_t n) { __builtin_memmove(dst, src, n); }
+        // The linker could not find these in libc for this build, so define them here.
+        // All Android CPUs are little-endian, so network order means swapping bytes.
+        #include <stdint.h>
+        uint16_t htons(uint16_t x) { return __builtin_bswap16(x); }
+        uint16_t ntohs(uint16_t x) { return __builtin_bswap16(x); }
+        uint32_t htonl(uint32_t x) { return __builtin_bswap32(x); }
+        uint32_t ntohl(uint32_t x) { return __builtin_bswap32(x); }
+        // Lua only reads decimal_point, which is the first member of struct lconv.
+        struct android_lconv { char *decimal_point; char *rest[32]; };
+        struct android_lconv *localeconv(void)
+        {
+            static char dot[] = ".";
+            static struct android_lconv conv = { dot, {0} };
+            return &conv;
+        }
         SRC
         cat > android/app/jni/src/Android.mk <<'MK'
         LOCAL_PATH := $(call my-dir)
