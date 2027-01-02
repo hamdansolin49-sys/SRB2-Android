@@ -40,13 +40,18 @@ jobs:
         static inline int backtrace(void **buffer, int size) { (void)buffer; (void)size; return 0; }
         static inline void backtrace_symbols_fd(void *const *buffer, int size, int fd) { (void)buffer; (void)size; (void)fd; }
         HDR
+        # md5.c uses the old bcopy(), which this Android level does not export.
+        cat > android/app/jni/src/android_compat.c <<'SRC'
+        #include <stddef.h>
+        void bcopy(const void *src, void *dst, size_t n) { __builtin_memmove(dst, src, n); }
+        SRC
         cat > android/app/jni/src/Android.mk <<'MK'
         LOCAL_PATH := $(call my-dir)
         include $(CLEAR_VARS)
         LOCAL_MODULE := main
         UP := ../../../../upstream/src
         list = $(addprefix $(UP)/$(1),$(filter %.c,$(shell cat $(LOCAL_PATH)/$(UP)/$(1)Sourcefile)))
-        LOCAL_SRC_FILES := $(sort android_boot.c \
+        LOCAL_SRC_FILES := $(sort android_boot.c android_compat.c \
           $(call list,) $(call list,blua/) $(call list,netcode/) $(call list,sdl/) \
           $(UP)/sdl/mixer_sound.c $(UP)/sdl/i_threads.c $(UP)/comptime.c $(UP)/md5.c)
         LOCAL_C_INCLUDES := $(LOCAL_PATH) $(LOCAL_PATH)/$(UP) $(LOCAL_PATH)/$(UP)/blua
