@@ -90,6 +90,37 @@ jobs:
         # Android apps cannot run the game in a fork()ed copy of themselves.
         sed -i 's/if (!M_CheckParm("-nofork"))/if (0)/' upstream/src/sdl/i_system.c
         grep -q 'if (0)' upstream/src/sdl/i_system.c
+        # Fullscreen, at the phone's own screen shape.
+        cat > screen.py <<'PY'
+        import sys
+        p=sys.argv[1]; s=open(p,'rb').read().replace(b'\r\n',b'\n')
+        def rep(a,b):
+            global s
+            assert s.count(a)==1,a
+            s=s.replace(a,b)
+        # Render at the phone's own shape, at most 720 lines high to keep it fast.
+        rep(b'\tvid.height = windowedModes[modeNum][1];\n',b'''\tvid.height = windowedModes[modeNum][1];
+        	{
+        		SDL_DisplayMode dm;
+        		if (!SDL_GetDesktopDisplayMode(0, &dm))
+        		{
+        			INT32 w = max(dm.w, dm.h), h = min(dm.w, dm.h);
+        			if (h > 720)
+        			{
+        				w = w * 720 / h;
+        				h = 720;
+        			}
+        			vid.width = min(w, MAXVIDWIDTH) & ~1;
+        			vid.height = h;
+        		}
+        	}
+        ''')
+        # Real fullscreen from the first frame, so the status and navigation bars are hidden.
+        a=b'\tif (fullscreen)\n\t\tflags |= SDL_WINDOW_FULLSCREEN_DESKTOP;\n'
+        rep(a,b'\tflags |= SDL_WINDOW_FULLSCREEN;\n')
+        open(p,'wb').write(s)
+        PY
+        python3 screen.py upstream/src/sdl/i_video.c
         # Always open in landscape.
         sed -i 's/android:name="SRB2Game"/& android:screenOrientation="sensorLandscape"/' android/app/src/main/AndroidManifest.xml
         grep -q 'sensorLandscape' android/app/src/main/AndroidManifest.xml
