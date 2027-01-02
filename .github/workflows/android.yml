@@ -29,17 +29,17 @@ jobs:
         // Runs when the library is loaded, before SRB2 starts.
         __attribute__((constructor)) static void android_boot(void)
         {
-            mkdir("/sdcard/SRB2 Rebuild", 0775);
+            mkdir("/sdcard/Sonic Robo Blast 2", 0775);
             // Record this app's own log messages, including the reason for a crash.
-            if (access("/sdcard/SRB2 Rebuild", W_OK) == 0 && fork() == 0)
+            if (access("/sdcard/Sonic Robo Blast 2", W_OK) == 0 && fork() == 0)
             {
-                execlp("logcat", "logcat", "-v", "brief", "-f", "/sdcard/SRB2 Rebuild/logcat.txt", (char *)NULL);
+                execlp("logcat", "logcat", "-v", "brief", "-f", "/sdcard/Sonic Robo Blast 2/logcat.txt", (char *)NULL);
                 _exit(1);
             }
             usleep(300000);
-            setenv("HOME", "/sdcard/SRB2 Rebuild", 1);
+            setenv("HOME", "/sdcard/Sonic Robo Blast 2", 1);
             setenv("SRB2WADDIR", "/sdcard/Sonic Robo Blast 2", 1);
-            chdir("/sdcard/SRB2 Rebuild");
+            chdir("/sdcard/Sonic Robo Blast 2");
         }
         SRC
         # Android has no execinfo.h (crash backtraces), so provide empty stand-ins.
@@ -87,6 +87,12 @@ jobs:
         # The official source needs functions (htons, localeconv) that exist from Android 5.0 (API 21).
         sed -i 's/minSdkVersion [0-9]*/minSdkVersion 21/' android/app/build.gradle
         sed -i 's/^APP_PLATFORM.*/APP_PLATFORM = android-21/' android/app/jni/Application.mk
+        # Android apps cannot run the game in a fork()ed copy of themselves.
+        sed -i 's/if (!M_CheckParm("-nofork"))/if (0)/' upstream/src/sdl/i_system.c
+        grep -q 'if (0)' upstream/src/sdl/i_system.c
+        # Always open in landscape.
+        sed -i 's/android:name="SRB2Game"/& android:screenOrientation="sensorLandscape"/' android/app/src/main/AndroidManifest.xml
+        grep -q 'sensorLandscape' android/app/src/main/AndroidManifest.xml
         # Ask for storage permission when the app opens.
         sed -i 's/public class SRB2Game extends SDLActivity {/&\n\t@Override protected void onCreate(android.os.Bundle state) { super.onCreate(state); if (Build.VERSION.SDK_INT >= 23 \&\& !checkPermission("android.permission.WRITE_EXTERNAL_STORAGE")) requestPermissions(new String[] {"android.permission.WRITE_EXTERNAL_STORAGE"}, 1); }/' android/app/src/main/java/org/stjr/srb2/SRB2Game.java
         # Install as a separate app, so the working version stays on the phone.
