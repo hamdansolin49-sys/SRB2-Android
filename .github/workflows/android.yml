@@ -62,6 +62,9 @@ jobs:
         LOCAL_LDLIBS := -llog -lz
         include $(BUILD_SHARED_LIBRARY)
         MK
+        # The official source needs functions (htons, localeconv) that exist from Android 5.0 (API 21).
+        sed -i 's/minSdkVersion [0-9]*/minSdkVersion 21/' android/app/build.gradle
+        sed -i 's/^APP_PLATFORM.*/APP_PLATFORM = android-21/' android/app/jni/Application.mk
         # Install as a separate app, so the working version stays on the phone.
         sed -i 's/^\(\s*\)applicationId .*/&\n\1applicationIdSuffix ".rebuild"/' android/app/build.gradle
         sed -i 's/arguments "BUILD_TYPE=release"/arguments "BUILD_TYPE=release", "-k"/' android/app/build.gradle
